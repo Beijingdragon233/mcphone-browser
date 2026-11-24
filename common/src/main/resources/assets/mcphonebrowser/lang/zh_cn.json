@@ -1,0 +1,18 @@
+{
+  "mcphonebrowser.app.browser": "网页浏览器",
+  "mcphonebrowser.app.browser.desc": "使用 Rinku 浏览网页，支持垂直标签页、浏览历史、搜索和网页导航。",
+  "mcphonebrowser.browser.url": "网址或搜索词",
+  "mcphonebrowser.browser.rinku_starting": "Rinku 正在启动或下载 Chromium，请稍候……",
+  "mcphonebrowser.browser.rinku_failed": "Rinku 启动失败，请检查其下载状态和游戏日志。",
+  "mcphonebrowser.browser.no_backend": "请安装适用于 Minecraft 26.3 NeoForge 的 Rinku。",
+  "mcphonebrowser.browser.open_failed": "浏览器创建失败，请关闭后重新打开以重试。",
+  "mcphonebrowser.browser.tabs": "标签页",
+  "mcphonebrowser.browser.new_tab": "新标签页",
+  "mcphonebrowser.browser.history": "历史记录",
+  "mcphonebrowser.browser.clear_history": "清空记录",
+  "mcphonebrowser.browser.confirm_clear": "确认清空",
+  "mcphonebrowser.browser.empty_history": "暂无浏览记录",
+  "mcphonebrowser.browser.resize_sidebar": "拖动调整侧栏宽度",
+  "mcphonebrowser.browser.collapse_sidebar": "仅显示网页图标",
+  "mcphonebrowser.browser.expand_sidebar": "展开侧栏"
+}

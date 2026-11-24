@@ -1,0 +1,29 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+apply from: '../../gradle/browser-common.gradle'
+configurations { runtimeClasspath.extendsFrom localRuntime }
+neoForge {
+    version = neo_version
+    runs { client { client() }; server { server(); programArgument '--nogui' } }
+    mods { "${mod_id}" { sourceSet(sourceSets.main) } }
+}
+dependencies {
+    compileOnly files(mcphoneJar)
+    localRuntime files(mcphoneJar)
+    compileOnly "maven.modrinth:rinku:${rinku_version}"
+    if (!providers.gradleProperty('without_rinku').isPresent()) localRuntime "maven.modrinth:rinku:${rinku_version}"
+}
+def metadata = tasks.register('generateModMetadata', ProcessResources) {
+    def values = [mod_id:mod_id,mod_name:mod_name,mod_license:mod_license,mod_version:mod_version,
+        mod_authors:mod_authors,mcphone_version:mcphone_version,minecraft_version_range:"[${minecraft_version}]",
+        neo_version_range:"[${neo_version},)",loader_version_range:'[1,)']
+    inputs.properties values
+    filteringCharset = 'UTF-8'
+    expand values
+    from '../../gradle/templates'
+    into layout.buildDirectory.dir('generated/modMetadata')
+}
+sourceSets.main.resources.srcDir metadata
+neoForge.ideSyncTask metadata

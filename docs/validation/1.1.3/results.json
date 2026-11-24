@@ -1,0 +1,102 @@
+{
+  "date": "2026-11-24",
+  "addon_version": "1.1.3",
+  "runtime": "Windows amd64 development clients",
+  "flow_checks": [
+    "SPI discovery",
+    "URL Enter",
+    "page load and texture",
+    "ASCII and committed Unicode plus backspace",
+    "popup-link navigation",
+    "back",
+    "Ctrl+T/W",
+    "wheel dispatch only",
+    "session reopen"
+  ],
+  "targets": [
+    {
+      "target": "1.21.11-fabric",
+      "browser_flow": "passed",
+      "log": "Y:\\mcmod\\.codex-temp\\browser-port-smoke\\1.21.11-fabric.log",
+      "log_sha256": "59c0a847aa54682fd2311db4cc21e6c6fc53c9cfc5633d8eddfc8a4108886095",
+      "mcphone_dependency_sha256": "a819beca4a2174b17ca0909c1f87fda8025124f1b4782a0103de8ba7e06f10f6",
+      "mcphone_dependency_version": "1.12.1"
+    },
+    {
+      "target": "1.21.11-neoforge",
+      "browser_flow": "passed",
+      "log": "Y:\\mcmod\\.codex-temp\\browser-port-smoke\\1.21.11-neoforge-ready.log",
+      "log_sha256": "0a9c5671d8c8288509b31222e609d0e5408ec935b9bd1eb6955d68bd7f25846b",
+      "mcphone_dependency_sha256": "5b575412612269e45fdfd8a04666dc03ac9242edb6f37ca78e9527982c4716a8",
+      "mcphone_dependency_version": "1.12.1"
+    },
+    {
+      "target": "26.1.2-fabric",
+      "browser_flow": "passed",
+      "log": "Y:\\mcmod\\.codex-temp\\browser-port-smoke\\26.1.2-fabric-retry.log",
+      "log_sha256": "f1276be6709f4dbb70f099230a104a9bd0ff961fa2867c95f4738b4e15afea59",
+      "mcphone_dependency_sha256": "1fe35e9ad40c7d2f5b29067ab9973b279cd23cb27749471283f2488511ac6a65",
+      "mcphone_dependency_version": "1.12.0"
+    },
+    {
+      "target": "26.1.2-neoforge",
+      "browser_flow": "passed",
+      "log": "Y:\\mcmod\\.codex-temp\\browser-port-smoke\\26.1.2-neoforge-retry.log",
+      "log_sha256": "d6ca854c06242e33d84df8f4837a0b908d660fde7423bb8c042cd75246b13575",
+      "mcphone_dependency_sha256": "67779b355d23f0d85319f900a63173d929666f283e53b14a2f06ef36350234b5",
+      "mcphone_dependency_version": "1.12.0"
+    },
+    {
+      "target": "26.2-fabric",
+      "browser_flow": "passed",
+      "log": "Y:\\mcmod\\.codex-temp\\browser-port-smoke\\26.2-fabric.log",
+      "log_sha256": "c93438d6589bbf3c3069d4ad5b5a66a254acb90aa4bb64e7decd7563da431a08",
+      "mcphone_dependency_sha256": "f9c6d7f0a240d97c8c50ab22dd1a095888b25d365a796b0731279cb966204f0e",
+      "mcphone_dependency_version": "1.12.0"
+    },
+    {
+      "target": "26.2-neoforge",
+      "browser_flow": "passed",
+      "log": "Y:\\mcmod\\.codex-temp\\browser-port-smoke\\26.2-neoforge.log",
+      "log_sha256": "0f84033805f7b61684a0098bd9ca7714bd7bde53b924482d8b255171c9ac6caa",
+      "mcphone_dependency_sha256": "7afc5f0a220a4ea02031c902134cc5b8ef3091815553ee93349cfb88bf4aa9ec",
+      "mcphone_dependency_version": "1.12.0"
+    },
+    {
+      "target": "26.3-fabric",
+      "browser_flow": "passed",
+      "log": "Y:\\mcmod\\.codex-temp\\browser-port-smoke\\26.3-fabric.log",
+      "log_sha256": "4973b1033e149df12e8dcab31b901decdfc6540874db5cb7dd56d2efa1dc840e",
+      "mcphone_dependency_sha256": "0aca22cffa9b80201b4ef77efc562d953f1222ff936ac26839ca32e52fbdebd7",
+      "mcphone_dependency_version": "1.12.1"
+    },
+    {
+      "target": "26.3-neoforge",
+      "browser_flow": "passed",
+      "log": "Y:\\mcmod\\.codex-temp\\browser-port-smoke\\26.3-neoforge.log",
+      "log_sha256": "0d9f418e669d4ec6a71d4d76800d45af3f3f39eb52e6e5b951b885629bbfebc6",
+      "mcphone_dependency_sha256": "dab37207029ed7b5d62299a92c77750b24cab1e072d00462315cf191c3df8ab4",
+      "mcphone_dependency_version": "1.12.1"
+    }
+  ],
+  "without_rinku": [
+    {
+      "target": "26.3-fabric",
+      "status": "passed",
+      "log": "Y:\\mcmod\\.codex-temp\\browser-port-smoke\\missing-26.3-fabric.log"
+    },
+    {
+      "target": "26.3-neoforge",
+      "status": "passed",
+      "log": "Y:\\mcmod\\.codex-temp\\browser-port-smoke\\missing-26.3-neoforge.log"
+    }
+  ],
+  "limitations": [
+    "No complete in-world or production-launcher acceptance",
+    "1.21.11 Fabric MCphone resource-reload AbstractMethodError observed; browser flow passed",
+    "Rinku initialization failure encountered; retry passed",
+    "IME composition/candidate UI untested",
+    "Wheel displacement not asserted"
+  ],
+  "clean_build_log": "Y:\\mcmod\\.codex-temp\\browser-port-smoke\\final-build-all.log"
+}

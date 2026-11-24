@@ -1,0 +1,10 @@
+// Rinku 3.0.4 NeoForge publishes its API in a nested mod jar.
+configurations { rinkuApi { canBeConsumed = false; canBeResolved = true } }
+dependencies { rinkuApi "maven.modrinth:rinku:${rinku_version}" }
+def extractedRinku = layout.buildDirectory.dir('rinkuApi')
+def extractRinkuApi = tasks.register('extractRinkuApi', Sync) {
+    from { zipTree(configurations.rinkuApi.singleFile) }
+    include '**/*.jar'
+    into extractedRinku
+}
+dependencies { compileOnly files(fileTree(extractedRinku) { include '**/*.jar' }).builtBy(extractRinkuApi) }

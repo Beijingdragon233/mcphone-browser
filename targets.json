@@ -1,0 +1,58 @@
+[
+  {
+    "id": "1.21.11-fabric",
+    "minecraft": "1.21.11",
+    "loader": "fabric",
+    "java": 21,
+    "rinku": "3.0.4-1.21.11-fabric"
+  },
+  {
+    "id": "1.21.11-neoforge",
+    "minecraft": "1.21.11",
+    "loader": "neoforge",
+    "java": 21,
+    "rinku": "3.0.4-1.21.11-neoforge"
+  },
+  {
+    "id": "26.1.2-fabric",
+    "minecraft": "26.1.2",
+    "loader": "fabric",
+    "java": 25,
+    "rinku": "3.0.4-26.1.2-fabric"
+  },
+  {
+    "id": "26.1.2-neoforge",
+    "minecraft": "26.1.2",
+    "loader": "neoforge",
+    "java": 25,
+    "rinku": "3.0.4-26.1.2-neoforge"
+  },
+  {
+    "id": "26.2-fabric",
+    "minecraft": "26.2",
+    "loader": "fabric",
+    "java": 25,
+    "rinku": "3.0.4-26.2-fabric"
+  },
+  {
+    "id": "26.2-neoforge",
+    "minecraft": "26.2",
+    "loader": "neoforge",
+    "java": 25,
+    "rinku": "3.0.4-26.2-neoforge"
+  },
+  {
+    "id": "26.3-fabric",
+    "minecraft": "26.3",
+    "loader": "fabric",
+    "java": 25,
+    "rinku": "3.0.5-26.3-fabric"
+  },
+  {
+    "id": "26.3-neoforge",
+    "minecraft": "26.3",
+    "loader": "neoforge",
+    "java": 25,
+    "rinku": "3.0.5-26.3-neoforge"
+  }
+]

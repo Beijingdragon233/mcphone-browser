@@ -1,0 +1,18 @@
+{
+  "mcphonebrowser.app.browser": "Web Browser",
+  "mcphonebrowser.app.browser.desc": "Browse the web with Rinku, vertical tabs, browsing history, search and navigation.",
+  "mcphonebrowser.browser.url": "URL or search",
+  "mcphonebrowser.browser.rinku_starting": "Rinku is starting or downloading Chromium. Please wait…",
+  "mcphonebrowser.browser.rinku_failed": "Rinku failed to start. Check its download status and the game log.",
+  "mcphonebrowser.browser.no_backend": "Install Rinku for Minecraft 26.3 NeoForge to browse the web.",
+  "mcphonebrowser.browser.open_failed": "Could not create the browser. Close and reopen to retry.",
+  "mcphonebrowser.browser.tabs": "Tabs",
+  "mcphonebrowser.browser.new_tab": "New tab",
+  "mcphonebrowser.browser.history": "History",
+  "mcphonebrowser.browser.clear_history": "Clear history",
+  "mcphonebrowser.browser.confirm_clear": "Confirm clear",
+  "mcphonebrowser.browser.empty_history": "No history yet",
+  "mcphonebrowser.browser.resize_sidebar": "Drag to resize sidebar",
+  "mcphonebrowser.browser.collapse_sidebar": "Show icons only",
+  "mcphonebrowser.browser.expand_sidebar": "Expand sidebar"
+}
