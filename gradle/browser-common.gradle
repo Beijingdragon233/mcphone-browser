@@ -56,6 +56,8 @@ def prepareSources = tasks.register('prepareBrowserSources', Sync) {
                        .replace('Identifier.fromNamespaceAndPath(', rlCreate)
                        .replace('Identifier ', 'ResourceLocation ')
                        .replace('new DynamicTexture(() -> "MCphone favicon", image)', 'new DynamicTexture(image)')
+                       .replace('image.setPixel(x, y, pixels[y * 16 + x]);', '{ int c = pixels[y * 16 + x]; image.setPixelRGBA(x, y, (c & 0xFF00FF00) | ((c & 0xFF) << 16) | ((c >> 16) & 0xFF)); }')
+                       .replace('setTooltipForNextFrame(', 'renderTooltip(')
                        .replace('g.blit(RenderPipelines.GUI_TEXTURED, icon, iconX, y + 5, 0, 0, 16, 16, 16, 16, -1);', 'g.blit(icon, iconX, y + 5, 0, 0, 16, 16, 16, 16);')
                        .replace('graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0, 0, width, height,', 'graphics.blit(texture, x, y, width, height, 0.0F, 0.0F, textureWidth, textureHeight, textureWidth, textureHeight);')
                        .replace('textureWidth, textureHeight, textureWidth, textureHeight, -1);', '')
