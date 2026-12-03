@@ -49,8 +49,8 @@ final class BrowserHistory {
     void record(String url, String title) {
         if (!validUrl(url)) return;
         // Consecutive reports of the same page (reload / callbacks) occupy one row.
-        if (!entries.isEmpty() && entries.getFirst().url().equals(url)) entries.removeFirst();
-        entries.addFirst(new Entry(url, cleanTitle(title, url), System.currentTimeMillis()));
+        if (!entries.isEmpty() && entries.get(0).url().equals(url)) entries.remove(0);
+        entries.add(0, new Entry(url, cleanTitle(title, url), System.currentTimeMillis()));
         if (entries.size() > LIMIT) entries.subList(LIMIT, entries.size()).clear();
         save();
     }

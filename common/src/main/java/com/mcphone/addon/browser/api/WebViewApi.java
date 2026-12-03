@@ -107,8 +107,8 @@ public final class WebViewApi {
             this.pixelHeight = pixelHeight;
         }
 
-        private int clampX(int px) { return Math.clamp(px, 0, Math.max(0, pixelWidth - 1)); }
-        private int clampY(int py) { return Math.clamp(py, 0, Math.max(0, pixelHeight - 1)); }
+        private int clampX(int px) { return Math.max(0, Math.min(Math.max(0, pixelWidth - 1), px)); }
+        private int clampY(int py) { return Math.max(0, Math.min(Math.max(0, pixelHeight - 1), py)); }
 
         /** Convert standard GLFW / MCphone button (0=left, 1=right, 2=middle) to BrowserScreen SDL button (1=left, 2=middle, 3=right). */
         private static int toBackendButton(int button) {
@@ -129,8 +129,8 @@ public final class WebViewApi {
         @Override
         public void resize(int width, int height) {
             if (closed) return;
-            int w = Math.clamp(width, WebViewOptions.MIN_PIXEL_SIZE, WebViewOptions.MAX_PIXEL_WIDTH);
-            int h = Math.clamp(height, WebViewOptions.MIN_PIXEL_SIZE, WebViewOptions.MAX_PIXEL_HEIGHT);
+            int w = Math.max(WebViewOptions.MIN_PIXEL_SIZE, Math.min(WebViewOptions.MAX_PIXEL_WIDTH, width));
+            int h = Math.max(WebViewOptions.MIN_PIXEL_SIZE, Math.min(WebViewOptions.MAX_PIXEL_HEIGHT, height));
             if (w == this.pixelWidth && h == this.pixelHeight) return;
             this.pixelWidth = w;
             this.pixelHeight = h;

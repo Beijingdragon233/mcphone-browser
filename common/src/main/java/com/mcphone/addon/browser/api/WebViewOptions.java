@@ -26,8 +26,8 @@ public final class WebViewOptions {
                 : builder.initialUrl;
         this.initialHtml = builder.initialHtml;
         this.baseUrl = builder.baseUrl == null ? "" : builder.baseUrl;
-        this.pixelWidth = Math.clamp(builder.pixelWidth, MIN_PIXEL_SIZE, MAX_PIXEL_WIDTH);
-        this.pixelHeight = Math.clamp(builder.pixelHeight, MIN_PIXEL_SIZE, MAX_PIXEL_HEIGHT);
+        this.pixelWidth = Math.max(MIN_PIXEL_SIZE, Math.min(MAX_PIXEL_WIDTH, builder.pixelWidth));
+        this.pixelHeight = Math.max(MIN_PIXEL_SIZE, Math.min(MAX_PIXEL_HEIGHT, builder.pixelHeight));
         this.mobileMode = builder.mobileMode;
         this.zoomLevel = builder.zoomLevel;
         this.navigationInterceptor = builder.navigationInterceptor;
