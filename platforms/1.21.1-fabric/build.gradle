@@ -1,0 +1,23 @@
+plugins {
+    id 'java-library'
+    id 'fabric-loom' version '1.17.20'
+}
+apply from: '../../gradle/browser-common.gradle'
+dependencies {
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+    modCompileOnly files(mcphoneJar)
+    modLocalRuntime files(mcphoneJar)
+    modCompileOnly "maven.modrinth:rinku:${rinku_version}"
+    if (!providers.gradleProperty('without_rinku').isPresent()) modLocalRuntime "maven.modrinth:rinku:${rinku_version}"
+}
+processResources {
+    def values = [mod_id:mod_id,mod_name:mod_name,mod_license:mod_license,mod_version:mod_version,
+        mod_authors:mod_authors,mcphone_version:mcphone_version,minecraft_version:minecraft_version,
+        loader_version:loader_version,java_version:java_version]
+    inputs.properties values
+    filteringCharset = 'UTF-8'
+    filesMatching('fabric.mod.json') { expand values }
+}

@@ -13,13 +13,25 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target:
-          - 26.1.2-fabric
-          - 26.1.2-neoforge
-          - 26.2-fabric
-          - 26.2-neoforge
-          - 26.3-fabric
-          - 26.3-neoforge
+        include:
+          - target: 1.20.1-forge
+            java: '17'
+          - target: 1.21.1-fabric
+            java: '21'
+          - target: 1.21.1-neoforge
+            java: '21'
+          - target: 26.1.2-fabric
+            java: '25'
+          - target: 26.1.2-neoforge
+            java: '25'
+          - target: 26.2-fabric
+            java: '25'
+          - target: 26.2-neoforge
+            java: '25'
+          - target: 26.3-fabric
+            java: '25'
+          - target: 26.3-neoforge
+            java: '25'
 
     steps:
       - uses: actions/checkout@v4
@@ -27,7 +39,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: zulu
-          java-version: '25'
+          java-version: ${{ matrix.java }}
 
       - name: Download MCphone API jar
         run: |

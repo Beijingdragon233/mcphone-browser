@@ -10,6 +10,7 @@ import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -167,7 +168,7 @@ public final class BrowserScreen extends Screen {
                 tabs.add(new Tab(created));
             }
             if (!tabs.isEmpty()) {
-                selectTab(Math.clamp(initialActive, 0, tabs.size() - 1));
+                selectTab(Mth.clamp(initialActive, 0, tabs.size() - 1));
                 sessionReady = true;
                 lastPxW = w;
                 lastPxH = h;
@@ -219,7 +220,7 @@ public final class BrowserScreen extends Screen {
         confirmClear = false;
         focusBrowser();
         int visible = visibleTabs();
-        tabScroll = Math.clamp(tabScroll, Math.max(0, index - visible + 1), index);
+        tabScroll = Mth.clamp(tabScroll, Math.max(0, index - visible + 1), index);
         syncBrowserSize();
     }
 
@@ -241,7 +242,7 @@ public final class BrowserScreen extends Screen {
         closeBrowser(closing.browser);
         if (active) selectTab(Math.min(index, tabs.size() - 1));
         else if (index < activeTab) activeTab--;
-        tabScroll = Math.clamp(tabScroll, 0, Math.max(0, tabs.size() - visibleTabs()));
+        tabScroll = Mth.clamp(tabScroll, 0, Math.max(0, tabs.size() - visibleTabs()));
     }
 
     private void releaseViewportButtons() {
@@ -314,7 +315,7 @@ public final class BrowserScreen extends Screen {
         if (requested <= 54) preferences.iconsOnly = true;
         else {
             preferences.iconsOnly = false;
-            preferences.sidebarWidth = Math.clamp(requested, 76, maxSidebarWidth());
+            preferences.sidebarWidth = Mth.clamp(requested, 76, maxSidebarWidth());
         }
         layout(); syncBrowserSize();
     }
@@ -471,7 +472,7 @@ public final class BrowserScreen extends Screen {
         String clear = label(confirmClear ? "confirm_clear" : "clear_history");
         text(g, clear, viewX + viewW - 77, viewY + 9, 73, confirmClear ? 0xFFFFBAA5 : 0xFF72C6FF);
         List<BrowserHistory.Entry> entries = history.entries();
-        historyScroll = Math.clamp(historyScroll, 0, Math.max(0, entries.size() - visibleHistory()));
+        historyScroll = Mth.clamp(historyScroll, 0, Math.max(0, entries.size() - visibleHistory()));
         if (entries.isEmpty()) text(g, label("empty_history"), viewX + 8, viewY + 39, viewW - 16, 0xFF9CAFC3);
         for (int row = 0; row < visibleHistory() && historyScroll + row < entries.size(); row++) {
             BrowserHistory.Entry entry = entries.get(historyScroll + row);
@@ -493,12 +494,11 @@ public final class BrowserScreen extends Screen {
         return x >= left && x < left + w && y >= top && y < top + h;
     }
     private boolean inViewport(double x, double y) { return !showingHistory && hit(x, y, viewX, viewY, viewW, viewH); }
-    private int browserX(double x) { return toPx(Math.clamp(x - viewX, 0, viewW)); }
-    private int browserY(double y) { return toPx(Math.clamp(y - viewY, 0, viewH)); }
+    private int browserX(double x) { return toPx(Mth.clamp(x - viewX, 0, viewW)); }
+    private int browserY(double y) { return toPx(Mth.clamp(y - viewY, 0, viewH)); }
 
-    @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        double x = event.x(), y = event.y();
-        if (event.button() == 1 && hit(x, y, panelX + sidebarW, panelY, 5, panelH)) {
+    private boolean handleMouseClicked(double x, double y, int button) {
+        if (button == 1 && hit(x, y, panelX + sidebarW, panelY, 5, panelH)) {
             releaseViewportButtons();
             resizingSidebar = true; resizeOffset = x - panelX - sidebarW;
             if (browser != null) browser.setFocus(false);
@@ -506,22 +506,22 @@ public final class BrowserScreen extends Screen {
         }
         if (hit(x, y, panelX, panelY, sidebarW, panelH)) {
             boolean compact = preferences.iconsOnly;
-            if (event.button() == 1 && hit(x, y, panelX, panelY, compact ? sidebarW : 25, 22)) { toggleSidebar(); return true; }
-            if (event.button() == 1 && hit(x, y, compact ? panelX : panelX + sidebarW - 24, panelY + (compact ? 23 : 0), compact ? sidebarW : 24, 22)) { newTab(HOME_URL); return true; }
-            if (event.button() == 1 && hit(x, y, panelX, panelY + (compact ? 46 : 23), sidebarW, 20)) { toggleHistory(); return true; }
+            if (button == 1 && hit(x, y, panelX, panelY, compact ? sidebarW : 25, 22)) { toggleSidebar(); return true; }
+            if (button == 1 && hit(x, y, compact ? panelX : panelX + sidebarW - 24, panelY + (compact ? 23 : 0), compact ? sidebarW : 24, 22)) { newTab(HOME_URL); return true; }
+            if (button == 1 && hit(x, y, panelX, panelY + (compact ? 46 : 23), sidebarW, 20)) { toggleHistory(); return true; }
             int row = (int) (y - panelY - tabsTop()) / ROW_H;
             int index = tabScroll + row;
             if (y >= panelY + tabsTop() && row < visibleTabs() && index < tabs.size()) {
-                if (event.button() == 2 || (!compact && event.button() == 1 && x >= panelX + sidebarW - 24)) closeTab(index);
-                else if (event.button() == 1) selectTab(index);
+                if (button == 2 || (!compact && button == 1 && x >= panelX + sidebarW - 24)) closeTab(index);
+                else if (button == 1) selectTab(index);
             }
             return true;
         }
         if (showingHistory && hit(x, y, viewX, viewY, viewW, viewH)) {
-            if (event.button() == 1 && hit(x, y, viewX + viewW - 81, viewY, 81, 28)) {
+            if (button == 1 && hit(x, y, viewX + viewW - 81, viewY, 81, 28)) {
                 if (confirmClear) { history.clear(); historyScroll = 0; confirmClear = false; }
                 else confirmClear = true;
-            } else if (event.button() == 1 && y >= viewY + 30) {
+            } else if (button == 1 && y >= viewY + 30) {
                 int row = (int) (y - viewY - 30) / 38;
                 int index = historyScroll + row;
                 if (row < visibleHistory() && index < history.entries().size()) {
@@ -531,7 +531,7 @@ public final class BrowserScreen extends Screen {
             }
             return true;
         }
-        if (event.button() == 1) {
+        if (button == 1) {
             for (int i = 0; i < 3; i++) {
                 if (!hit(x, y, panelX + 2 + i * NAV_BTN_W, barY + 2, NAV_BTN_W, BAR_H - 4)) continue;
                 if (browser != null) {
@@ -548,43 +548,42 @@ public final class BrowserScreen extends Screen {
         }
         if (inViewport(x, y) && browser != null) {
             focusBrowser();
-            viewportButtons |= 1 << event.button();
-            browser.mousePress(browserX(x), browserY(y), event.button());
+            viewportButtons |= 1 << button;
+            browser.mousePress(browserX(x), browserY(y), button);
             return true;
         }
         if (browser != null) browser.setFocus(false);
         if (imeProxy != null) imeProxy.setFocused(false);
-        return super.mouseClicked(event, doubleClick);
+        return false;
     }
-    @Override public boolean mouseReleased(MouseButtonEvent event) {
-        if (resizingSidebar && event.button() == 1) {
-            dragSidebar(event.x()); resizingSidebar = false; preferences.save(preferencesPath()); return true;
+
+    private boolean handleMouseReleased(double x, double y, int button) {
+        if (resizingSidebar && button == 1) {
+            dragSidebar(x); resizingSidebar = false; preferences.save(preferencesPath()); return true;
         }
-        boolean pressedHere = (viewportButtons & (1 << event.button())) != 0;
-        viewportButtons &= ~(1 << event.button());
+        boolean pressedHere = (viewportButtons & (1 << button)) != 0;
+        viewportButtons &= ~(1 << button);
         if (pressedHere && browser != null) {
-            browser.mouseRelease(browserX(event.x()), browserY(event.y()), event.button());
+            browser.mouseRelease(browserX(x), browserY(y), button);
             return true;
         }
-        return super.mouseReleased(event);
+        return false;
     }
+
     @Override public void mouseMoved(double x, double y) {
         if (resizingSidebar) { dragSidebar(x); return; }
         if (browser != null && (viewportButtons != 0 || inViewport(x, y))) browser.mouseMove(browserX(x), browserY(y));
         super.mouseMoved(x, y);
     }
-    @Override public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-        if (resizingSidebar) { dragSidebar(event.x()); return true; }
-        return super.mouseDragged(event, dx, dy);
-    }
+
     @Override public boolean mouseScrolled(double x, double y, double dx, double dy) {
         int steps = (int) Math.copySign(Math.max(1, Math.ceil(Math.abs(dy))), dy);
         if (dy != 0 && hit(x, y, panelX, panelY, sidebarW, panelH)) {
-            tabScroll = Math.clamp(tabScroll - steps, 0, Math.max(0, tabs.size() - visibleTabs()));
+            tabScroll = Mth.clamp(tabScroll - steps, 0, Math.max(0, tabs.size() - visibleTabs()));
             return true;
         }
         if (dy != 0 && showingHistory && hit(x, y, viewX, viewY, viewW, viewH)) {
-            historyScroll = Math.clamp(historyScroll - steps, 0, Math.max(0, history.entries().size() - visibleHistory()));
+            historyScroll = Mth.clamp(historyScroll - steps, 0, Math.max(0, history.entries().size() - visibleHistory()));
             return true;
         }
         if (browser == null || !inViewport(x, y)) return super.mouseScrolled(x, y, dx, dy);
@@ -594,50 +593,77 @@ public final class BrowserScreen extends Screen {
         browser.mouseWheel(browserX(x), browserY(y), dy, mods);
         return true;
     }
-    @Override public boolean keyPressed(KeyEvent event) {
-        if (event.key() == InputConstants.KEY_ESCAPE) {
+
+    private int handleKeyPressed(int key, long scanCode, int modifiers) {
+        if (key == InputConstants.KEY_ESCAPE) {
             if (showingHistory) { showingHistory = false; confirmClear = false; focusBrowser(); } else onClose();
-            return true;
+            return 1;
         }
-        if ((event.modifiers() & org.lwjgl.sdl.SDLKeycode.SDL_KMOD_CTRL) != 0) {
-            switch (event.key()) {
-                case org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_T -> { newTab(HOME_URL); return true; }
-                case org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_W -> { closeTab(activeTab); return true; }
-                case org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_H -> { toggleHistory(); return true; }
-                case org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_L -> { focusUrlBox(); return true; }
+        if ((modifiers & org.lwjgl.sdl.SDLKeycode.SDL_KMOD_CTRL) != 0) {
+            switch (key) {
+                case org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_T -> { newTab(HOME_URL); return 1; }
+                case org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_W -> { closeTab(activeTab); return 1; }
+                case org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_H -> { toggleHistory(); return 1; }
+                case org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_L -> { focusUrlBox(); return 1; }
                 case org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_TAB -> {
-                    if (!tabs.isEmpty()) selectTab(Math.floorMod(activeTab + ((event.modifiers() & org.lwjgl.sdl.SDLKeycode.SDL_KMOD_SHIFT) != 0 ? -1 : 1), tabs.size()));
-                    return true;
+                    if (!tabs.isEmpty()) selectTab(Math.floorMod(activeTab + ((modifiers & org.lwjgl.sdl.SDLKeycode.SDL_KMOD_SHIFT) != 0 ? -1 : 1), tabs.size()));
+                    return 1;
                 }
             }
         }
         if (urlBox.isFocused()) {
-            if (event.key() == InputConstants.KEY_TAB) return true;
-            if (event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_NUMPADENTER) {
+            if (key == InputConstants.KEY_TAB) return 1;
+            if (key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) {
                 if (browser != null && !urlBox.getValue().isBlank()) {
                     browser.loadUrl(toUrl(urlBox.getValue().trim()));
                     showingHistory = false;
                     focusBrowser();
                 }
-                return true;
+                return 1;
             }
-            return super.keyPressed(event);
+            return -1;
         }
-        if (showingHistory || browser == null) return super.keyPressed(event);
-        browser.keyPress(event.key(), event.keycode(), event.modifiers());
+        if (showingHistory || browser == null) return -1;
+        browser.keyPress(key, scanCode, modifiers);
+        return 1;
+    }
+
+    private boolean handleKeyReleased(int key, long scanCode, int modifiers) {
+        if (showingHistory || browser == null || urlBox.isFocused()) return false;
+        browser.keyRelease(key, scanCode, modifiers);
         return true;
+    }
+
+    private int handleCharTyped(int codePoint) {
+        if (urlBox.isFocused()) return -1;
+        if (showingHistory || browser == null || !Character.isValidCodePoint(codePoint)) return 0;
+        for (char c : Character.toChars(codePoint)) browser.charTyped(c, 0);
+        return 1;
+    }
+
+    // @INPUT_ADAPTER_START
+    @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        return handleMouseClicked(event.x(), event.y(), event.button()) || super.mouseClicked(event, doubleClick);
+    }
+    @Override public boolean mouseReleased(MouseButtonEvent event) {
+        return handleMouseReleased(event.x(), event.y(), event.button()) || super.mouseReleased(event);
+    }
+    @Override public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (resizingSidebar) { dragSidebar(event.x()); return true; }
+        return super.mouseDragged(event, dx, dy);
+    }
+    @Override public boolean keyPressed(KeyEvent event) {
+        int res = handleKeyPressed(event.key(), event.keycode(), event.modifiers());
+        return res >= 0 ? res != 0 : super.keyPressed(event);
     }
     @Override public boolean keyReleased(KeyEvent event) {
-        if (showingHistory || browser == null || urlBox.isFocused()) return super.keyReleased(event);
-        browser.keyRelease(event.key(), event.keycode(), event.modifiers());
-        return true;
+        return handleKeyReleased(event.key(), event.keycode(), event.modifiers()) || super.keyReleased(event);
     }
     @Override public boolean charTyped(CharacterEvent event) {
-        if (urlBox.isFocused()) return super.charTyped(event);
-        if (showingHistory || browser == null || !Character.isValidCodePoint(event.codepoint())) return false;
-        for (char c : Character.toChars(event.codepoint())) browser.charTyped(c, 0);
-        return true;
+        int res = handleCharTyped(event.codepoint());
+        return res >= 0 ? res != 0 : super.charTyped(event);
     }
+    // @INPUT_ADAPTER_END
     private static String toUrl(String input) {
         if (input.contains("://")) return input;
         if (!input.contains(" ") && input.contains(".")) return "https://" + input;

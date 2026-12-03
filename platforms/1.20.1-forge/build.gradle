@@ -1,0 +1,43 @@
+plugins {
+    id 'java-library'
+    id 'net.minecraftforge.gradle' version '[6.0.54,6.2)'
+}
+apply from: '../../gradle/browser-common.gradle'
+minecraft {
+    mappings channel: 'official', version: minecraft_version
+    runs {
+        client {
+            workingDirectory project.file('run')
+            mods { "${mod_id}" { source sourceSets.main } }
+        }
+        server {
+            workingDirectory project.file('run')
+            args '--nogui'
+            mods { "${mod_id}" { source sourceSets.main } }
+        }
+    }
+}
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    compileOnly fg.deobf(files(mcphoneJar))
+    compileOnly fg.deobf("maven.modrinth:rinku:${rinku_version}")
+}
+tasks.named('processResources', ProcessResources).configure {
+    filteringCharset = 'UTF-8'
+    def values = [
+        minecraft_version: minecraft_version,
+        forge_version_range: forge_version_range,
+        loader_version_range: loader_version_range,
+        mod_id: mod_id,
+        mod_name: mod_name,
+        mod_license: mod_license,
+        mod_version: mod_version,
+        mod_authors: mod_authors,
+        mcphone_version: mcphone_version
+    ]
+    inputs.properties values
+    filesMatching(['META-INF/mods.toml']) { expand values }
+}
+tasks.named('jar', Jar).configure {
+    finalizedBy 'reobfJar'
+}

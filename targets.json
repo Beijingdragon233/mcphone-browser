@@ -1,5 +1,26 @@
 [
   {
+    "id": "1.20.1-forge",
+    "minecraft": "1.20.1",
+    "loader": "forge",
+    "java": 17,
+    "rinku": "3.0.4-1.20.1-forge"
+  },
+  {
+    "id": "1.21.1-fabric",
+    "minecraft": "1.21.1",
+    "loader": "fabric",
+    "java": 21,
+    "rinku": "3.0.4-1.21.1-fabric"
+  },
+  {
+    "id": "1.21.1-neoforge",
+    "minecraft": "1.21.1",
+    "loader": "neoforge",
+    "java": 21,
+    "rinku": "3.0.4-1.21.1-neoforge"
+  },
+  {
     "id": "1.21.11-fabric",
     "minecraft": "1.21.11",
     "loader": "fabric",

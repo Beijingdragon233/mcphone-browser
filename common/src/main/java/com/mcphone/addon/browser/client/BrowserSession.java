@@ -2,6 +2,7 @@ package com.mcphone.addon.browser.client;
 
 import com.google.gson.Gson;
 import com.mcphone.addon.browser.BrowserAddon;
+import net.minecraft.util.Mth;
 import java.io.IOException;
 import java.nio.file.*;
 import java.util.ArrayList;
@@ -44,7 +45,7 @@ final class BrowserSession {
     }
 
     void save(List<String> urls, int activeTab) {
-        State next = new State(List.copyOf(urls), Math.clamp(activeTab, 0, Math.max(0, urls.size() - 1)));
+        State next = new State(List.copyOf(urls), Mth.clamp(activeTab, 0, Math.max(0, urls.size() - 1)));
         if (next.equals(saved)) return;
         try {
             Files.createDirectories(path.getParent());

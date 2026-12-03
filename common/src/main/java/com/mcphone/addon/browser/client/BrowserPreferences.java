@@ -2,6 +2,7 @@ package com.mcphone.addon.browser.client;
 
 import com.google.gson.Gson;
 import com.mcphone.addon.browser.BrowserAddon;
+import net.minecraft.util.Mth;
 import java.nio.file.*;
 import java.io.IOException;
 
@@ -12,7 +13,7 @@ final class BrowserPreferences {
     static BrowserPreferences load(Path path) {
         if (Files.isRegularFile(path)) try (var reader = Files.newBufferedReader(path)) {
             BrowserPreferences prefs = new Gson().fromJson(reader, BrowserPreferences.class);
-            if (prefs != null) { prefs.sidebarWidth = Math.clamp(prefs.sidebarWidth, 76, 320); return prefs; }
+            if (prefs != null) { prefs.sidebarWidth = Mth.clamp(prefs.sidebarWidth, 76, 320); return prefs; }
         } catch (IOException | RuntimeException e) { BrowserAddon.LOGGER.warn("Could not read browser preferences", e); }
         return new BrowserPreferences();
     }
