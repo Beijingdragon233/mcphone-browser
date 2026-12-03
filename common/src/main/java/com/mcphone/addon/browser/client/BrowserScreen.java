@@ -10,7 +10,6 @@ import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.neoforged.fml.ModList;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -31,11 +30,13 @@ public final class BrowserScreen extends Screen {
     private static final int ROW_H = 28, MAX_TABS = BrowserSession.MAX_TABS;
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("MM-dd HH:mm").withZone(ZoneId.systemDefault());
     private final Screen parent;
+    private final String launchUrl;
     private final IBrowserBackend backend;
     private IBrowser browser;
     private Component backendStatus;
     private boolean waitingForBackend;
     private EditBox urlBox;
+    private EditBox imeProxy;
     private int panelX, panelY, panelW, panelH, barY;
     private int viewX, viewY, viewW, viewH;
     private int lastPxW = -1, lastPxH = -1;
@@ -60,29 +61,23 @@ public final class BrowserScreen extends Screen {
     }
 
     public BrowserScreen(Screen parent) {
-        super(Component.translatable("mcphonebrowser.app.browser"));
-        this.parent = parent;
-        backend = BackendHolder.INSTANCE;
+        this(parent, null);
     }
 
-    // Native Chromium initialization is lazy and shared across screen instances.
-    // Missing/incompatible Rinku never loads its adapter into the App SPI provider.
-    private static final class BackendHolder {
-        private static final IBrowserBackend INSTANCE = create();
-        private static IBrowserBackend create() {
-            if (ModList.get().isLoaded("rinku")) {
-                try { return new RinkuBackend(); }
-                catch (RuntimeException | LinkageError e) {
-                    BrowserAddon.LOGGER.error("Could not load Rinku", e);
-                }
-            }
-            return new IBrowserBackend() {
-                @Override public boolean isAvailable() { return false; }
-                @Override public Component unavailableReason() {
-                    return Component.translatable("mcphonebrowser.browser.no_backend");
-                }
-                @Override public IBrowser create(String url, int width, int height) { return null; }
-            };
+    public BrowserScreen(Screen parent, String initialUrl) {
+        super(Component.translatable("mcphonebrowser.app.browser"));
+        this.parent = parent;
+        this.launchUrl = initialUrl != null && BrowserSession.validUrl(initialUrl.trim())
+                ? initialUrl.trim()
+                : null;
+        backend = BrowserBackendHolder.get();
+    }
+
+    /** Open the fullscreen browser directly on a specific URL. */
+    public static void openUrl(Screen parent, String url) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc != null) {
+            mc.setScreenAndShow(new BrowserScreen(parent, url));
         }
     }
 
@@ -103,8 +98,14 @@ public final class BrowserScreen extends Screen {
         urlBox.setFocused(focused);
         urlBox.setResponder(value -> { if (!writingUrl) urlEdited = true; });
         addRenderableWidget(urlBox);
+        // Hidden EditBox proxy keeps Minecraft/IME mods (e.g. IMBlocker) unlocked when typing in the webpage.
+        imeProxy = new EditBox(font, viewX + 8, viewY + 8, 1, 16, Component.empty());
+        imeProxy.setMaxLength(1);
+        addWidget(imeProxy);
         if (browser == null && backendStatus == null) tryOpenBrowser();
         syncBrowserSize();
+        if (focused) setFocused(urlBox);
+        else focusBrowser();
     }
 
     @Override public void tick() {
@@ -148,14 +149,25 @@ public final class BrowserScreen extends Screen {
             if (session == null) session = new BrowserSession(minecraft.gameDirectory.toPath()
                     .resolve("mcphone/browser/session.json"));
             BrowserSession.State saved = session.state();
-            List<String> urls = saved.urls().isEmpty() ? List.of(HOME_URL) : saved.urls();
+            List<String> urls = new ArrayList<>(saved.urls().isEmpty() ? List.of(HOME_URL) : saved.urls());
+            int initialActive = Math.min(saved.activeTab(), urls.size() - 1);
+            if (launchUrl != null) {
+                int existing = urls.indexOf(launchUrl);
+                if (existing >= 0) {
+                    initialActive = existing;
+                } else {
+                    while (urls.size() >= MAX_TABS) urls.remove(0);
+                    urls.add(launchUrl);
+                    initialActive = urls.size() - 1;
+                }
+            }
             for (String url : urls) {
                 IBrowser created = backend.create(url, w, h);
                 if (created == null) throw new IllegalStateException("Rinku returned no browser instance");
                 tabs.add(new Tab(created));
             }
             if (!tabs.isEmpty()) {
-                selectTab(Math.min(saved.activeTab(), tabs.size() - 1));
+                selectTab(Math.clamp(initialActive, 0, tabs.size() - 1));
                 sessionReady = true;
                 lastPxW = w;
                 lastPxH = h;
@@ -203,9 +215,9 @@ public final class BrowserScreen extends Screen {
         writingUrl = true;
         urlBox.setValue(urlEdited ? selected.editedValue : browser.currentUrl());
         writingUrl = false;
-        urlBox.setFocused(false);
         showingHistory = false;
         confirmClear = false;
+        focusBrowser();
         int visible = visibleTabs();
         tabScroll = Math.clamp(tabScroll, Math.max(0, index - visible + 1), index);
         syncBrowserSize();
@@ -240,11 +252,36 @@ public final class BrowserScreen extends Screen {
 
     private void toggleHistory() {
         releaseViewportButtons();
-        if (browser != null) browser.setFocus(false);
-        urlBox.setFocused(false);
         showingHistory = !showingHistory;
         confirmClear = false;
         historyScroll = 0;
+        focusBrowser();
+    }
+
+    private void focusBrowser() {
+        if (urlBox != null) urlBox.setFocused(false);
+        urlEdited = false;
+        if (browser != null && !showingHistory) {
+            browser.setFocus(true);
+            if (imeProxy != null) {
+                imeProxy.setFocused(true);
+                setFocused(imeProxy);
+            }
+        } else {
+            if (browser != null) browser.setFocus(false);
+            if (imeProxy != null) imeProxy.setFocused(false);
+            setFocused(null);
+        }
+    }
+
+    private void focusUrlBox() {
+        if (browser != null) browser.setFocus(false);
+        if (imeProxy != null) imeProxy.setFocused(false);
+        if (urlBox != null) {
+            urlBox.setFocused(true);
+            setFocused(urlBox);
+            urlBox.setHighlightPos(0);
+        }
     }
 
     private void layout() {
@@ -489,7 +526,7 @@ public final class BrowserScreen extends Screen {
                 int index = historyScroll + row;
                 if (row < visibleHistory() && index < history.entries().size()) {
                     browser.loadUrl(history.entries().get(index).url());
-                    showingHistory = false; confirmClear = false; urlEdited = false;
+                    showingHistory = false; confirmClear = false; focusBrowser();
                 }
             }
             return true;
@@ -504,20 +541,19 @@ public final class BrowserScreen extends Screen {
                         case 1 -> { if (browser.canGoForward()) browser.goForward(); }
                         default -> browser.reload();
                     }
-                    urlEdited = false;
+                    focusBrowser();
                 }
                 return true;
             }
         }
         if (inViewport(x, y) && browser != null) {
-            urlBox.setFocused(false);
-            urlEdited = false;
-            browser.setFocus(true);
+            focusBrowser();
             viewportButtons |= 1 << event.button();
             browser.mousePress(browserX(x), browserY(y), event.button());
             return true;
         }
         if (browser != null) browser.setFocus(false);
+        if (imeProxy != null) imeProxy.setFocused(false);
         return super.mouseClicked(event, doubleClick);
     }
     @Override public boolean mouseReleased(MouseButtonEvent event) {
@@ -560,7 +596,7 @@ public final class BrowserScreen extends Screen {
     }
     @Override public boolean keyPressed(KeyEvent event) {
         if (event.key() == InputConstants.KEY_ESCAPE) {
-            if (showingHistory) { showingHistory = false; confirmClear = false; } else onClose();
+            if (showingHistory) { showingHistory = false; confirmClear = false; focusBrowser(); } else onClose();
             return true;
         }
         if ((event.modifiers() & org.lwjgl.sdl.SDLKeycode.SDL_KMOD_CTRL) != 0) {
@@ -568,10 +604,7 @@ public final class BrowserScreen extends Screen {
                 case org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_T -> { newTab(HOME_URL); return true; }
                 case org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_W -> { closeTab(activeTab); return true; }
                 case org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_H -> { toggleHistory(); return true; }
-                case org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_L -> {
-                    if (browser != null) browser.setFocus(false);
-                    urlBox.setFocused(true); urlBox.setHighlightPos(0); return true;
-                }
+                case org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_L -> { focusUrlBox(); return true; }
                 case org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_TAB -> {
                     if (!tabs.isEmpty()) selectTab(Math.floorMod(activeTab + ((event.modifiers() & org.lwjgl.sdl.SDLKeycode.SDL_KMOD_SHIFT) != 0 ? -1 : 1), tabs.size()));
                     return true;
@@ -579,13 +612,12 @@ public final class BrowserScreen extends Screen {
             }
         }
         if (urlBox.isFocused()) {
+            if (event.key() == InputConstants.KEY_TAB) return true;
             if (event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_NUMPADENTER) {
                 if (browser != null && !urlBox.getValue().isBlank()) {
                     browser.loadUrl(toUrl(urlBox.getValue().trim()));
                     showingHistory = false;
-                    urlBox.setFocused(false);
-                    urlEdited = false;
-                    browser.setFocus(true);
+                    focusBrowser();
                 }
                 return true;
             }

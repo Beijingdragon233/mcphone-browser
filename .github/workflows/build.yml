@@ -1,0 +1,44 @@
+name: Build
+
+on:
+  push:
+    branches:
+      - '**'
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - 26.1.2-fabric
+          - 26.1.2-neoforge
+          - 26.2-fabric
+          - 26.2-neoforge
+          - 26.3-fabric
+          - 26.3-neoforge
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '25'
+
+      - name: Download MCphone API jar
+        run: |
+          mkdir -p "platforms/${{ matrix.target }}/libs"
+          curl -fsSL -o "platforms/${{ matrix.target }}/libs/mcphone-1.12.0-${{ matrix.target }}.jar" \
+            "https://github.com/Beijingdragon233/mcphone_fabric/releases/download/v1.12.1/mcphone-1.12.1-${{ matrix.target }}.jar"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build target
+        working-directory: platforms/${{ matrix.target }}
+        run: |
+          chmod +x gradlew
+          ./gradlew build --no-daemon

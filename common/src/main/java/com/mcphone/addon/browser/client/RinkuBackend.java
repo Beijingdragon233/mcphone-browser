@@ -22,9 +22,13 @@ import org.cef.network.CefRequest;
 import com.google.gson.JsonObject;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+import java.util.function.Predicate;
 
 /** Optional Chromium backend. Rinku owns engine startup and shutdown. */
 public final class RinkuBackend implements IBrowserBackend {
+    private static final String MOBILE_USER_AGENT =
+            "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36";
     private static final String NAVIGATION_SCRIPT = readNavigationScript();
     private volatile boolean initializationFailed;
 
@@ -60,6 +64,13 @@ public final class RinkuBackend implements IBrowserBackend {
 
     @Override
     public IBrowser create(String url, int width, int height) {
+        return createEmbedded(url, width, height, false, 0.0, null);
+    }
+
+    @Override
+    public IBrowser createEmbedded(String initialUrl, int width, int height,
+                                   boolean mobileMode, double zoomLevel,
+                                   Predicate<String> navigationInterceptor) {
         // JCEF supports one handler per kind on each client. Own a client so our
         // navigation policy cannot replace handlers belonging to other Rinku mods.
         CefClient client = Rinku.getApp().getHandle().createClient();
@@ -67,7 +78,7 @@ public final class RinkuBackend implements IBrowserBackend {
         try {
             RinkuClient relay = new RinkuClient(client);
             handle = new RinkuBrowser(relay, "about:blank", false);
-            Browser browser = new Browser(handle, relay, url);
+            Browser browser = new Browser(handle, relay, initialUrl, mobileMode, zoomLevel, navigationInterceptor);
             handle.setCloseAllowed();
             handle.resize(width, height);
             handle.createImmediately();
@@ -82,6 +93,9 @@ public final class RinkuBackend implements IBrowserBackend {
     private static final class Browser implements IBrowser {
         private final RinkuBrowser handle;
         private final CefClient client;
+        private final boolean mobileMode;
+        private volatile double zoomLevel;
+        private volatile Predicate<String> navigationInterceptor;
         private volatile boolean closed;
         private volatile boolean nativeCreated;
         private boolean navigationReady;
@@ -91,21 +105,29 @@ public final class RinkuBackend implements IBrowserBackend {
         private long navigationSequence;
         private final BrowserFavicon favicon = new BrowserFavicon();
 
-        private Browser(RinkuBrowser handle, RinkuClient relay, String initialUrl) {
+        private Browser(RinkuBrowser handle, RinkuClient relay, String initialUrl,
+                        boolean mobileMode, double zoomLevel, Predicate<String> navigationInterceptor) {
             this.handle = handle;
             this.client = relay.getHandle();
+            this.mobileMode = mobileMode;
+            this.zoomLevel = zoomLevel;
+            this.navigationInterceptor = navigationInterceptor;
             pendingUrl = initialUrl;
             relay.addLoadHandler(new CefLoadHandlerAdapter() {
                 @Override
                 public void onLoadEnd(CefBrowser source, CefFrame frame, int status) {
                     if (!closed && source == handle && frame.isMain() && status < 400) {
+                        if (Browser.this.zoomLevel != 0.0) handle.setZoomLevel(Browser.this.zoomLevel);
                         publishNavigation(frame.getURL(), true);
                         favicon.fallback(frame.getURL());
                     }
                 }
                 @Override
                 public void onLoadStart(CefBrowser source, CefFrame frame, CefRequest.TransitionType transition) {
-                    if (!closed && source == handle && frame.isMain()) favicon.page(frame.getURL());
+                    if (!closed && source == handle && frame.isMain()) {
+                        if (Browser.this.zoomLevel != 0.0) handle.setZoomLevel(Browser.this.zoomLevel);
+                        favicon.page(frame.getURL());
+                    }
                     if (!closed && source == handle) frame.executeJavaScript(NAVIGATION_SCRIPT, frame.getURL(), 0);
                 }
             });
@@ -145,6 +167,15 @@ public final class RinkuBackend implements IBrowserBackend {
                         Minecraft.getInstance().execute(handle::close);
                         return;
                     }
+                    if (Browser.this.mobileMode) {
+                        JsonObject uaParams = new JsonObject();
+                        uaParams.addProperty("userAgent", MOBILE_USER_AGENT);
+                        uaParams.addProperty("platform", "Linux armv8l");
+                        handle.getDevToolsClient().executeDevToolsMethod("Emulation.setUserAgentOverride", uaParams.toString())
+                                .whenComplete((res, err) -> {
+                                    if (err != null && !closed) BrowserAddon.LOGGER.debug("Mobile UA override skipped", err);
+                                });
+                    }
                     JsonObject params = new JsonObject();
                     params.addProperty("source", NAVIGATION_SCRIPT);
                     handle.getDevToolsClient().executeDevToolsMethod("Page.addScriptToEvaluateOnNewDocument", params.toString())
@@ -152,6 +183,7 @@ public final class RinkuBackend implements IBrowserBackend {
                                 if (error != null && !closed) BrowserAddon.LOGGER.warn("Could not install early navigation compatibility", error);
                                 Minecraft.getInstance().execute(() -> {
                                     if (closed) return;
+                                    if (Browser.this.zoomLevel != 0.0) handle.setZoomLevel(Browser.this.zoomLevel);
                                     navigationReady = true;
                                     handle.loadURL(pendingUrl);
                                 });
@@ -164,14 +196,35 @@ public final class RinkuBackend implements IBrowserBackend {
             });
             client.addRequestHandler(new CefRequestHandlerAdapter() {
                 @Override
+                public boolean onBeforeBrowse(CefBrowser source, CefFrame frame, CefRequest request,
+                                              boolean userGesture, boolean isRedirect) {
+                    if (source != handle || closed || request == null) return false;
+                    return interceptNavigation(request.getURL());
+                }
+                @Override
                 public boolean onOpenURLFromTab(CefBrowser source, CefFrame frame, String targetUrl, boolean userGesture) {
                     return openInCurrentPage(source, targetUrl);
                 }
             });
         }
 
+        private boolean interceptNavigation(String targetUrl) {
+            if (targetUrl == null || targetUrl.isBlank()) return false;
+            String lower = targetUrl.toLowerCase(Locale.ROOT);
+            if ("about:blank".equals(lower) || lower.startsWith("data:text/html")) return false;
+            Predicate<String> interceptor = this.navigationInterceptor;
+            if (interceptor == null) return false;
+            try {
+                return interceptor.test(targetUrl);
+            } catch (RuntimeException e) {
+                BrowserAddon.LOGGER.warn("Navigation interceptor failed for {}", targetUrl, e);
+                return false;
+            }
+        }
+
         private boolean openInCurrentPage(CefBrowser source, String targetUrl) {
             if (source != handle) return false;
+            if (interceptNavigation(targetUrl)) return true;
             // This is a single-page UI: cancel the invisible native popup and
             // defer navigation until after the CEF callback. Closed screens must
             // not receive an already queued navigation.
@@ -235,6 +288,27 @@ public final class RinkuBackend implements IBrowserBackend {
         @Override public void loadUrl(String url) {
             pendingUrl = url;
             if (navigationReady && !closed) handle.loadURL(url);
+        }
+        @Override public void executeJavaScript(String script) {
+            if (nativeCreated && !closed && script != null && !script.isBlank()) {
+                handle.executeJavaScript(script, currentUrl(), 0);
+            }
+        }
+        @Override public void setZoomLevel(double zoomLevel) {
+            this.zoomLevel = zoomLevel;
+            if (nativeCreated && !closed) handle.setZoomLevel(zoomLevel);
+        }
+        @Override public void stopLoad() {
+            if (nativeCreated && !closed) handle.stopLoad();
+        }
+        @Override public boolean isReady() {
+            return nativeCreated && !closed
+                    && handle.getTextureIdentifier() != null
+                    && handle.getRenderer().getTextureWidth() > 0
+                    && handle.getRenderer().getTextureHeight() > 0;
+        }
+        @Override public void setNavigationInterceptor(Predicate<String> interceptor) {
+            this.navigationInterceptor = interceptor;
         }
         @Override public String currentUrl() {
             String url = handle.getURL();
