@@ -27,7 +27,7 @@ public final class BrowserApp implements IPhoneApp {
         mc.setScreenAndShow(new BrowserScreen(mc.gui.screen()));
     }
     @Override public boolean opensInsidePhone() { return false; }
-    @Override public String getVersion() { return "1.1.3"; }
+    @Override public String getVersion() { return "1.2.0"; }
     @Override public String getAuthor() { return "Beijingdragon233"; }
     @Override public String getDescription() {
         return Component.translatable("mcphonebrowser.app.browser.desc").getString();

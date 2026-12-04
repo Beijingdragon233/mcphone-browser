@@ -4,7 +4,7 @@ MCphone 的独立网页浏览器插件，基于 Rinku（Chromium）在游戏内�
 
 ## 支持版本
 
-当前版本：**1.1.3**（**不支持 26.1 / 26.1.1**，不同版本与加载器的 JAR 不可混装）
+当前版本：**1.2.0**（**不支持 26.1 / 26.1.1**，不同版本与加载器的 JAR 不可混装）
 
 | Minecraft | Fabric | NeoForge | Java | 所需 Rinku |
 | --- | --- | --- | --- | --- |
@@ -36,7 +36,7 @@ MCphone 的独立网页浏览器插件，基于 Rinku（Chromium）在游戏内�
 
 1. **MCphone**（最低 `1.12.0`；Fabric 需同时安装对应 Fabric API）
 2. **Rinku**（见上方兼容表，注意区分 Fabric / NeoForge）
-3. **本插件**：`mcphonebrowser-<Minecraft>-<加载器>-1.1.3.jar`（若下载总包，只需解压取对应的单个 JAR）
+3. **本插件**：`mcphonebrowser-<Minecraft>-<加载器>-1.2.0.jar`（若下载总包，只需解压取对应的单个 JAR）
 
 安装后手机会自动预装「网页浏览器」，也可在应用商店中管理。首次启动将由 Rinku 自动下载并初始化 Chromium 运行库；若未安装 Rinku 不会影响游戏启动，打开应用时会提示缺少前置。
 
